@@ -1,5 +1,5 @@
 {
-  "about": "The diagnosis row each view must return for the PetClinic proof described in the README's Verified section. Point FINGERPRINT, PROJECT, SERVICE and REPO at that proof. A view passes when one of its rows has every key and value listed here.",
+  "about": "The diagnosis row each view must return for the PetClinic proof, the same row as the capture in tests/fixtures/WhatBrokeFromLogs.json. Point FINGERPRINT, PROJECT, SERVICE and REPO at that proof. A view passes when one of its rows has every key and value listed here.",
   "rows": {
     "WhichChange": {
       "frame": "org.springframework.samples.petclinic.owner.OwnerController.processFindForm",

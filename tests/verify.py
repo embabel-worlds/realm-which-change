@@ -63,10 +63,12 @@ REALM_YML = os.path.join(HERE, "..", "realm.yml")
 # the version or start the requires block, so text indented inside the description never counts.
 # The reading is strict on purpose: anything a YAML loader might read differently, such as a
 # second version line, an unquoted range or an entry out of line with the others, fails L0.
-VERSION_LINE = re.compile(r"^version:\s*(\S+)\s*(#.*)?$")
+# YAML also needs a space or tab after a key's colon, so a line without one is not read either.
+VERSION_LINE = re.compile(r"^version:[ \t]+(\S+)\s*(#.*)?$")
 VERSION_KEY = re.compile(r"^version:")
+REQUIRES_KEY = re.compile(r"^requires:")
 REQUIRES_START = re.compile(r"^requires:\s*(#.*)?$")
-REQUIRES_ENTRY = re.compile(r"""^\s+([A-Za-z0-9][A-Za-z0-9-]*):\s*(["'])([^"'#]*?)\2\s*(#.*)?$""")
+REQUIRES_ENTRY = re.compile(r"""^\s+([A-Za-z0-9][A-Za-z0-9-]*):[ \t]+(["'])([^"'#]*?)\2\s*(#.*)?$""")
 
 
 def view(name, args):
@@ -105,11 +107,12 @@ def read_realm(lines):
             version = unquote(m.group(1))
             break
     # A YAML loader keeps the last of two equal keys and this reader takes the first, so a
-    # repeated key fails L0.
+    # repeated key fails L0. A second requires counts even with a value on its line, such as
+    # `requires: ~`, since the loader would keep that one and the install would require nothing.
     repeated = []
     if sum(1 for line in lines if VERSION_KEY.match(line)) > 1:
         repeated.append("version")
-    if sum(1 for line in lines if REQUIRES_START.match(line)) > 1:
+    if sum(1 for line in lines if REQUIRES_KEY.match(line)) > 1:
         repeated.append("requires")
     entries, not_understood = [], []
     inside = False
@@ -220,8 +223,14 @@ def check_fixtures():
 
 
 def has_row(data, expected):
-    """Whether some row holds every key of the expected row with an equal value."""
-    return any(isinstance(row, dict) and all(key in row and row[key] == value for key, value in expected.items())
+    """Whether some row holds every key of the expected row with the same value of the same type.
+
+    The type has to match because Python counts True as equal to 1 and 100.0 as equal to 100, and
+    an answer that sends those has not returned the expected row.
+    """
+    return any(isinstance(row, dict)
+               and all(key in row and type(row[key]) is type(value) and row[key] == value
+                       for key, value in expected.items())
                for row in data)
 
 

@@ -13,7 +13,7 @@
 #   PROJECT (repo URL @ full sha)       ConnectionHeldAcrossRemoteCall, StartupFailureCause, FailuresAndTheirChanges
 #   FINGERPRINT, PROJECT                WhichChange
 # WhichChange, FailuresAndTheirChanges and WhatBrokeFromLogs must also return the row in
-# tests/fixtures/expected-rows.json, the PetClinic proof in the README's Verified section.
+# tests/fixtures/expected-rows.json, the same row as the PetClinic capture in tests/fixtures/WhatBrokeFromLogs.json.
 # The last line on success is exactly `ALL CHECKS PASS`; any failure exits nonzero.
 set -e
 cd "$(dirname "$0")/.."
