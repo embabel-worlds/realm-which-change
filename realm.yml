@@ -12,11 +12,24 @@ description: |
   No jar is needed: the application's own code is whichever stack frame names a file that is in
   the repository at the commit that was running.
 
-  Requires realm-jvm-logs, realm-polyglot-code, realm-git, realm-github, realm-kubernetes and
-  realm-dev-vocabulary. With realm-elastic-logs installed, WhatBrokeFromLogs runs the same chain
-  from the log store: counted over every event, and still there after the pod is gone.
-version: 0.1.3
+  Every realm a view reads is listed under requires, so installing this realm brings them all in.
+  That includes realm-elastic-logs: WhatBrokeFromLogs runs the same chain from the log store,
+  counted over every event, and still there after the pod is gone.
+version: 0.1.4
 maturity: experimental
+# One entry for each realm whose labels a view reads. A view that reads a label no installed realm
+# declares stops the install (UNOWNED_LABEL), so naming a realm in the description is not enough.
+# The ranges stop before 1.0.0, like the other realms' ranges: these realms move together.
+requires:
+  code-model: "[0.1.0,1.0.0)"       # Source, SourceDeclaration
+  dev-vocabulary: "[0.4.0,1.0.0)"   # the Commit and ChangeRequest that realm-git's and realm-github's types extend
+  elastic-logs: "[0.1.3,1.0.0)"     # LoggedService, LoggedFailure, LoggedTrace
+  git: "[0.1.4,1.0.0)"              # GitProject, GitCommit, GitFile, GitBlameRange
+  github: "[0.9.4,1.0.0)"           # GitHubRepository, GitHubPullRequest, GitHubCommit
+  java-project: "[0.1.1,1.0.0)"     # JavaProject, JavaProjectMember, JavaProjectAnnotation
+  jvm-logs: "[0.1.1,1.0.0)"         # LogEvent, JavaThrowable, JavaStackFrame
+  kubernetes: "[0.2.5,1.0.0)"       # KubeNamespace, KubePod, KubeLogEvent
+  polyglot-code: "[0.1.4,1.0.0)"    # CodeProject
 url: https://github.com/embabel-worlds/realm-which-change
 author: Rod Johnson
 category: developer

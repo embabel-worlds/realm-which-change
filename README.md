@@ -29,17 +29,20 @@ find that commit themselves, from the pods' `app.kubernetes.io/version` label.
 
 ## It adds no data
 
-Its views join realms that each know one thing, all of which must be installed, with
-realm-dev-vocabulary:
+Its views join realms that each know one thing. `realm.yml` requires every one of them by version
+range, so installing this realm installs them first:
 
 | realm | gives |
 |---|---|
 | realm-kubernetes | the pods, the commit each runs, and their logs |
-| realm-elastic-logs | the same logs from the log store, after the pods are gone (optional) |
+| realm-elastic-logs | the same logs from the log store, after the pods are gone |
 | realm-jvm-logs | the failure, its stack trace, the frame in the application |
 | realm-polyglot-code | the repository's files at that commit, and the declarations in them |
+| realm-code-model | the Source and SourceDeclaration types those files and declarations are read as |
+| realm-java-project | the project's fields and annotations, for the two connection pool views |
 | realm-git | the commit that last changed that line, its author and co-authors |
 | realm-github | the pull request that commit came in through |
+| realm-dev-vocabulary | the commit and pull request types that realm-git's and realm-github's types extend |
 
 ## What it does not say
 
