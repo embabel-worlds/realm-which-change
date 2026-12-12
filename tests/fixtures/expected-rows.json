@@ -1,0 +1,22 @@
+{
+  "about": "The diagnosis row each view must return for the PetClinic proof, the same row as the capture in tests/fixtures/WhatBrokeFromLogs.json. Point FINGERPRINT, PROJECT, SERVICE and REPO at that proof. A view passes when one of its rows has every key and value listed here.",
+  "rows": {
+    "WhichChange": {
+      "frame": "org.springframework.samples.petclinic.owner.OwnerController.processFindForm",
+      "line": 100,
+      "commit": "f1eaae6",
+      "pullRequest": 1
+    },
+    "FailuresAndTheirChanges": {
+      "frame": "org.springframework.samples.petclinic.owner.OwnerController.processFindForm",
+      "line": 100,
+      "commit": "f1eaae6"
+    },
+    "WhatBrokeFromLogs": {
+      "frame": "org.springframework.samples.petclinic.owner.OwnerController.processFindForm",
+      "line": 100,
+      "commit": "f1eaae6",
+      "pullRequest": 1
+    }
+  }
+}
