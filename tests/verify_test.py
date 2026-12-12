@@ -3,7 +3,7 @@
 Each case copies realm.yml, the battery, its library and the expected rows into a fresh temporary
 folder, changes the copy when the case needs it, serves stub view answers on a local port, and
 runs the battery there. Each test is named with the guarantee it proves (E1 to E5, I1) or its
-case number (V1 to V10).
+case number (V1 to V10, and R1 to R8 for realm.yml text a YAML loader reads differently).
 """
 import http.server
 import json
@@ -347,6 +347,47 @@ class BatteryTest(unittest.TestCase):
         self.assertIn("  FAIL REPO is not set (needed by WhatBrokeInProduction, RunningVersions, "
                       "WhatBrokeFromLogs, StartupFailureFromLogs, PoolExhaustionCause)", lines)
         self.assertEqual(lines[-1], "DRIFT FOUND: 7 fixture problem(s)")
+        self.assertEqual(stub.paths, [])
+
+    # R1 to R8: realm.yml text a YAML loader reads differently from L0, and blank variables.
+
+    def test_R1_unquoted_range_is_not_understood(self):
+        self.replace_realm_line(self.line_starting("  git:"), ["  git: [0.1.4,1.0.0)"])
+        self.assert_l0_fails("  FAIL realm.yml: requires line not understood: git: [0.1.4,1.0.0)")
+
+    def test_R2_tab_indented_entry_is_not_understood(self):
+        git = self.line_starting("  git:")
+        self.replace_realm_line(git, ["\t" + git[2:]])
+        out = self.assert_l0_fails("  FAIL realm.yml: requires has no git (expected [0.1.4,1.0.0))")
+        self.assertTrue(any(line.startswith("  FAIL realm.yml: requires line not understood: ") for line in out), out)
+
+    def test_R3_entry_indented_deeper_than_the_others_is_not_understood(self):
+        self.replace_realm_line(self.line_starting("  git:"), ['    git: "[0.1.4,1.0.0)"'])
+        self.assert_l0_fails('  FAIL realm.yml: requires line not understood: git: "[0.1.4,1.0.0)"')
+
+    def test_R4_second_version_line_fails(self):
+        self.write_realm(self.realm_lines() + ["version: 0.1.4"])
+        self.assert_l0_fails("  FAIL realm.yml: version appears more than once")
+
+    def test_R5_second_requires_block_fails(self):
+        self.write_realm(self.realm_lines() + ["requires:", '  git: "[0.1.4,1.0.0)"'])
+        self.assert_l0_fails("  FAIL realm.yml: requires appears more than once")
+
+    def test_R6_version_with_trailing_comment_passes(self):
+        self.replace_realm_line("version: 0.1.4", ["version: 0.1.4  # bump"])
+        out, _ = self.assert_passes()
+        self.assertIn(REALM_OK, out)
+
+    def test_R7_column_0_comment_inside_requires_passes(self):
+        first = self.line_starting("  code-model:")
+        self.replace_realm_line(first, [first, "# a note"])
+        out, _ = self.assert_passes()
+        self.assertIn(REALM_OK, out)
+
+    def test_R8_variable_of_only_spaces_counts_as_unset(self):
+        code, lines, stub = self.run_battery(env={"NAMESPACE": "   "})
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertIn("  FAIL NAMESPACE is not set (needed by WhatBrokeInProduction, RunningVersions)", lines)
         self.assertEqual(stub.paths, [])
 
 

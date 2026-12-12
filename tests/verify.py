@@ -6,12 +6,22 @@ tests/fixtures/expected-rows.json is in place. Either check stops the run with e
 view is called. Last, L1 calls every view by name, and three of them, WhichChange,
 FailuresAndTheirChanges and WhatBrokeFromLogs, must also return their expected diagnosis row
 from that file.
+
+L0 compares realm.yml with the copy of the version and requires map kept in this file as VERSION
+and REQUIRES, so when a view starts reading a new realm's labels, both need updating.
 """
 import base64, json, os, re, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPLIANCE = os.environ.get("APPLIANCE", "http://127.0.0.1:11043").rstrip("/")
-env = os.environ.get
+
+
+def env(name):
+    """The variable with surrounding whitespace removed, or None when that leaves nothing."""
+    value = os.environ.get(name, "").strip()
+    return value or None
+
+
 failures = 0
 
 # What realm.yml must declare. These must match realm.yml, so change the two together.
@@ -51,9 +61,12 @@ REALM_YML = os.path.join(HERE, "..", "realm.yml")
 
 # Python here has no YAML module, so realm.yml is read line by line. Only column-0 lines can be
 # the version or start the requires block, so text indented inside the description never counts.
-VERSION_LINE = re.compile(r"^version:\s*(\S+)\s*$")
+# The reading is strict on purpose: anything a YAML loader might read differently, such as a
+# second version line, an unquoted range or an entry out of line with the others, fails L0.
+VERSION_LINE = re.compile(r"^version:\s*(\S+)\s*(#.*)?$")
+VERSION_KEY = re.compile(r"^version:")
 REQUIRES_START = re.compile(r"^requires:\s*(#.*)?$")
-REQUIRES_ENTRY = re.compile(r"""^\s+([A-Za-z0-9][A-Za-z0-9-]*):\s*(["']?)([^"'#]*?)\2\s*(#.*)?$""")
+REQUIRES_ENTRY = re.compile(r"""^\s+([A-Za-z0-9][A-Za-z0-9-]*):\s*(["'])([^"'#]*?)\2\s*(#.*)?$""")
 
 
 def view(name, args):
@@ -82,7 +95,8 @@ def read_realm(lines):
     """Pull the version and the requires entries out of realm.yml's lines.
 
     Gives back the version (None when no column-0 version line exists), the requires entries as
-    (key, range) pairs in file order, and the lines inside the block that are not entries.
+    (key, range) pairs in file order, the lines inside the block that are not entries, and the
+    keys, version or requires, that appear more than once in column 0.
     """
     version = None
     for line in lines:
@@ -90,23 +104,38 @@ def read_realm(lines):
         if m:
             version = unquote(m.group(1))
             break
+    # A YAML loader keeps the last of two equal keys and this reader takes the first, so a
+    # repeated key fails L0.
+    repeated = []
+    if sum(1 for line in lines if VERSION_KEY.match(line)) > 1:
+        repeated.append("version")
+    if sum(1 for line in lines if REQUIRES_START.match(line)) > 1:
+        repeated.append("requires")
     entries, not_understood = [], []
     inside = False
+    indent = None
     for line in lines:
         if not inside:
             inside = bool(REQUIRES_START.match(line))
             continue
-        # The block ends at the first line that has text in column 0.
-        if line.strip() and not line[0].isspace():
-            break
-        if not line.strip() or line.strip().startswith("#"):
+        stripped = line.strip()
+        # Blank lines and comment lines, even ones starting in column 0, do not end the block.
+        if not stripped or stripped.startswith("#"):
             continue
+        # Otherwise the block ends at the first line that has text in column 0.
+        if not line[0].isspace():
+            break
+        # Every entry is indented with spaces only, by as many as the first one. YAML rejects
+        # a tab there and an entry deeper than the others, so they are not understood.
+        lead = line[:len(line) - len(line.lstrip())]
+        if indent is None and "\t" not in lead:
+            indent = lead
         m = REQUIRES_ENTRY.match(line)
-        if m:
+        if m and lead == indent:
             entries.append((m.group(1), m.group(3)))
         else:
-            not_understood.append(line.strip())
-    return version, entries, not_understood
+            not_understood.append(stripped)
+    return version, entries, not_understood, repeated
 
 
 def check_realm():
@@ -119,10 +148,11 @@ def check_realm():
         print(f"  FAIL realm.yml: cannot be read ({e.strerror})")
         print("DRIFT FOUND: realm.yml does not declare what the views read")
         sys.exit(1)
-    version, entries, not_understood = read_realm(lines)
+    version, entries, not_understood, repeated = read_realm(lines)
     problems = []
     if version != VERSION:
         problems.append(f"version is {'missing' if version is None else version}, expected {VERSION}")
+    problems += [f"{key} appears more than once" for key in repeated]
     problems += [f"requires line not understood: {line}" for line in not_understood]
     found, twice = {}, []
     for key, rng in entries:
