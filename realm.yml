@@ -17,9 +17,11 @@ description: |
   counted over every event, and still there after the pod is gone.
 version: 0.1.4
 maturity: experimental
-# One entry for each realm whose labels a view reads. A view that reads a label no installed realm
-# declares stops the install (UNOWNED_LABEL), so naming a realm in the description is not enough.
-# The ranges stop before 1.0.0, like the other realms' ranges: these realms move together.
+# One entry for each realm whose labels a view reads, plus dev-vocabulary, whose Commit and
+# ChangeRequest types realm-git's and realm-github's types extend. A view that reads a label no
+# installed realm declares stops the install (UNOWNED_LABEL), so naming a realm in the description
+# is not enough. The ranges stop before 1.0.0, like the other realms' ranges: these realms move
+# together.
 requires:
   code-model: "[0.1.0,1.0.0)"       # Source, SourceDeclaration
   dev-vocabulary: "[0.4.0,1.0.0)"   # the Commit and ChangeRequest that realm-git's and realm-github's types extend

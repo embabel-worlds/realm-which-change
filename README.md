@@ -44,6 +44,11 @@ range, so installing this realm installs them first:
 | realm-github | the pull request that commit came in through |
 | realm-dev-vocabulary | the commit and pull request types that realm-git's and realm-github's types extend |
 
+realm-elastic-logs is a private repository. A world installs this realm only when one of its realm
+sources can read realm-elastic-logs; otherwise the install stops with `REALM_REQUIREMENTS_UNMET`
+and names it. Before 0.1.4 the same world refused the install too, with `UNOWNED_LABEL`, because
+WhatBrokeFromLogs and the other log store views read its labels.
+
 ## What it does not say
 
 The commit that last touched the failing line is where to look first. It is not proof of cause: a
