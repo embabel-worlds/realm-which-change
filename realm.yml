@@ -12,9 +12,10 @@ description: |
   No jar is needed: the application's own code is whichever stack frame names a file that is in
   the repository at the commit that was running.
 
-  Every realm a view reads is listed under requires, so installing this realm brings them all in.
-  That includes realm-elastic-logs: WhatBrokeFromLogs runs the same chain from the log store,
-  counted over every event, and still there after the pod is gone.
+  Every realm a view reads is listed under requires, so installing this realm brings in each one
+  the world does not have yet. That includes realm-elastic-logs, a private repository the world
+  must be able to read: WhatBrokeFromLogs runs the same chain from the log store, counted over
+  every event, and still there after the pod is gone.
 version: 0.1.4
 maturity: experimental
 # One entry for each realm whose labels a view reads, plus dev-vocabulary, whose Commit and

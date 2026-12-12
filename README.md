@@ -44,10 +44,11 @@ range, so installing this realm installs them first:
 | realm-github | the pull request that commit came in through |
 | realm-dev-vocabulary | the commit and pull request types that realm-git's and realm-github's types extend |
 
-realm-elastic-logs is a private repository. A world installs this realm only when one of its realm
-sources can read realm-elastic-logs; otherwise the install stops with `REALM_REQUIREMENTS_UNMET`
-and names it. Before 0.1.4 the same world refused the install too, with `UNOWNED_LABEL`, because
-WhatBrokeFromLogs and the other log store views read its labels.
+realm-elastic-logs is a private repository. A world installs this realm only when realm-elastic-logs
+is already installed or one of the world's realm sources can read it; otherwise the install stops
+with `REALM_REQUIREMENTS_UNMET` and names it. Such a world could not install 0.1.3 either: its
+views read labels no installed realm declared, the log store's and the cluster's among them, so
+the install was refused with an `UNOWNED_LABEL` problem.
 
 ## What it does not say
 
