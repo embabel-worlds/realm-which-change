@@ -3,7 +3,7 @@
 Each case copies realm.yml, the battery, its library and the expected rows into a fresh temporary
 folder, changes the copy when the case needs it, serves stub view answers on a local port, and
 runs the battery there. Each test is named with the guarantee it proves (E1 to E5, I1) or its
-case number (V1 to V10, and R1 to R8 for realm.yml text a YAML loader reads differently).
+case number (V1 to V10, and R1 to R12 for realm.yml text a YAML loader reads differently).
 """
 import http.server
 import json
@@ -337,6 +337,17 @@ class BatteryTest(unittest.TestCase):
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertTrue(any(line.startswith("  FAIL WhichChange: no row matches ") for line in lines), lines)
 
+    def test_E4e_boolean_does_not_match_number(self):
+        # Python counts True as 1, so an equal-only check would take this row.
+        code, lines, _ = self.run_battery(rows={"WhichChange": [dict(DIAGNOSIS, pullRequest=True)]})
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertTrue(any(line.startswith("  FAIL WhichChange: no row matches ") for line in lines), lines)
+
+    def test_E4f_float_does_not_match_integer(self):
+        code, lines, _ = self.run_battery(rows={"FailuresAndTheirChanges": [dict(DIAGNOSIS, line=100.0)]})
+        self.assertEqual(code, 1, "\n".join(lines))
+        self.assertTrue(any(line.startswith("  FAIL FailuresAndTheirChanges: no row matches ") for line in lines), lines)
+
     def test_E5_every_variable_unset_names_each_in_order_and_never_skips(self):
         code, lines, stub = self.run_battery(unset=list(ENV))
         self.assertEqual(code, 1, "\n".join(lines))
@@ -389,6 +400,25 @@ class BatteryTest(unittest.TestCase):
         self.assertEqual(code, 1, "\n".join(lines))
         self.assertIn("  FAIL NAMESPACE is not set (needed by WhatBrokeInProduction, RunningVersions)", lines)
         self.assertEqual(stub.paths, [])
+
+    # R9 to R12: a requires key repeated with a value on its line, and keys with no space after the colon.
+
+    def test_R9_second_requires_key_with_null_value_fails(self):
+        # A YAML loader keeps the last requires, so the install would declare none.
+        self.write_realm(self.realm_lines() + ["requires: ~"])
+        self.assert_l0_fails("  FAIL realm.yml: requires appears more than once")
+
+    def test_R10_second_requires_key_with_empty_map_fails(self):
+        self.write_realm(self.realm_lines() + ["requires: {}"])
+        self.assert_l0_fails("  FAIL realm.yml: requires appears more than once")
+
+    def test_R11_version_with_no_space_after_the_colon_fails(self):
+        self.replace_realm_line("version: 0.1.4", ["version:0.1.4"])
+        self.assert_l0_fails("  FAIL realm.yml: version is missing, expected 0.1.4")
+
+    def test_R12_requires_entry_with_no_space_after_the_colon_is_not_understood(self):
+        self.replace_realm_line(self.line_starting("  git:"), ['  git:"[0.1.4,1.0.0)"'])
+        self.assert_l0_fails('  FAIL realm.yml: requires line not understood: git:"[0.1.4,1.0.0)"')
 
 
 if __name__ == "__main__":
