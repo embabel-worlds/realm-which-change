@@ -103,7 +103,7 @@
   var REALMS = { 'kubernetes': 'The cluster', 'elastic-logs': 'The log store (optional: without it, the pods\' own logs are read)' };
   var state = { keys: null, keysError: null, checks: null, checked: null, watched: null, watchedError: null, saving: {}, note: {}, broke: null, run: 0 };
   function $(id) { return document.getElementById(id); }
-  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function esc(v) { return v == null ? '' : String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
   function rowsOf(r) {
     if (!r) return [];
     if (Array.isArray(r)) return r;
